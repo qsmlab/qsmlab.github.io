@@ -116,6 +116,23 @@
   .qbadge.q3 { background: #dcf0dc; border-color: #8bbf8d; color: #000; }
   .qbadge.q4 { background: #fff; border-color: #888; color: #000; }
 
+  /* journal-ranking bar (share of shown papers per quartile) */
+  .qbar-box { border: 1px solid #c9d3e3; border-radius: 4px; background: #f7f9fc; padding: 12px 14px 10px; margin: 0 0 14px; }
+  .qbar-head { display: flex; justify-content: space-between; align-items: baseline; gap: 10px; margin-bottom: 8px; }
+  .qbar-head b { font-size: 15px; }
+  .qbar-head span { font-size: 13px; color: #444; }
+  .qbar { display: flex; width: 100%; border-radius: 4px; overflow: hidden; min-height: 50px; }
+  .qseg { padding: 6px 10px; box-sizing: border-box; min-width: 0; overflow: hidden; white-space: nowrap; line-height: 1.3; }
+  .qseg .ql { display: block; font-size: 14px; font-weight: bold; }
+  .qseg .qn { display: block; font-size: 14px; }
+  .qseg.q1 { background: #1b5e20; color: #fff; }
+  .qseg.q2 { background: #81c784; color: #000; }
+  .qseg.q3 { background: #dcf0dc; color: #000; }
+  .qseg.q4 { background: #fff; color: #000; box-shadow: inset 0 0 0 1px #bbb; }
+  .qseg.na { background: #e3e3e3; color: #333; }
+  .qseg.narrow .ql, .qseg.narrow .qn { font-size: 12px; }
+  .qbar-foot { font-size: 12.5px; color: #555; margin-top: 6px; }
+
   @media (max-width: 860px) { .filter-menu { grid-template-columns: repeat(2, 1fr); } }
   @media (max-width: 560px) {
     body { margin: 10px; font-size: 15px; }
@@ -230,6 +247,12 @@
 <div class="below">
     <a href="independent_pubs.html" title="">Independent publications of group members &rarr;</a>
     <span class="qnote">Quartile = SCImago Journal Rank (SJR 2025) quartile of the journal across its subject categories (badge linked to its SCImago page).</span>
+</div>
+
+<div class="qbar-box" id="qbarBox">
+    <div class="qbar-head"><b>Journal rankings</b><span id="qbarCount"></span></div>
+    <div class="qbar" id="qbar"></div>
+    <div class="qbar-foot">SCImago (SJR 2025) quartile of each journal. All publications. NA: book chapters and conference papers.</div>
 </div>
 
 <ul id="publicationsList" class="publication-list">
@@ -2509,7 +2532,7 @@
     }
 
     function populateFilterOptions() {
-        const base = basePublications();
+        const base = publications;   // filter choices always come from all publications
         const uniq = arr => Array.from(new Set(arr));
         const years = uniq(base.map(p => p.year)).sort((a, b) => b - a);
         populateSelectOptions('authorFilter', uniq(base.flatMap(p => p.authors)).sort());
@@ -2558,6 +2581,15 @@
         const selectedResearchField = v('researchFieldFilter');
         const selectedPublisher = v('publisherFilter');
         const selectedQuartile = v('quartileFilter');
+
+        // Any search or filter works on the complete list: leave the "Selected" landing view as soon as one is used
+        const anyFilter = ['authorFilter', 'yearFilter', 'yearFilterStart', 'yearFilterEnd', 'journalFilter',
+                           'researchFieldFilter', 'publisherFilter', 'quartileFilter'].some(id => v(id) !== 'all');
+        if (anyFilter && currentView === 'theory') {
+            currentView = 'all';
+            document.getElementById('theoryBtn').classList.remove('active');
+            document.getElementById('completeBtn').classList.add('active');
+        }
 
         const filtered = basePublications().filter(pub =>
             (selectedAuthor === 'all' || pub.authors.includes(selectedAuthor)) &&
@@ -2774,5 +2806,25 @@
 })();
 </script>
 
+
+<script>
+/* Journal-ranking bar: share of ALL publications in Q1, Q2, Q3, Q4 and NA. */
+(function () {
+  function draw(pubs) {
+    var c = { Q1: 0, Q2: 0, Q3: 0, Q4: 0, NA: 0 };
+    pubs.forEach(function (p) { var q = (journalQuartiles[p.journal] || {}).q; c[q || 'NA']++; });
+    var n = pubs.length, bar = document.getElementById('qbar');
+    document.getElementById('qbarCount').textContent = 'based on all ' + n + ' publications';
+    document.getElementById('qbarBox').style.display = n ? '' : 'none';
+    bar.innerHTML = ['Q1', 'Q2', 'Q3', 'Q4', 'NA'].filter(function (k) { return c[k]; }).map(function (k) {
+      var pct = 100 * c[k] / n;
+      return '<div class="qseg ' + k.toLowerCase() + (pct < 9 ? ' narrow' : '') + '" style="flex:' + c[k] + ' 1 0"' +
+             ' title="' + k + ': ' + c[k] + ' of ' + n + ' (' + pct.toFixed(1) + '%)">' +
+             '<span class="ql">' + k + '</span><span class="qn">' + Math.round(pct) + '% &nbsp;' + c[k] + '</span></div>';
+    }).join('');
+  }
+  draw(publications);   // always the complete list, independent of view and filters
+})();
+</script>
 </body>
 </html>
