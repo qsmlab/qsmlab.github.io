@@ -25,6 +25,7 @@ td{border-bottom:1px solid #ccc;padding:9px 10px 9px 0;vertical-align:top}
 td:first-child{font-weight:bold}
 button{font:inherit;font-weight:bold;padding:10px 20px;border:2px solid #0b3d91;background:#fff;color:#0b3d91;border-radius:3px;cursor:pointer}
 button.main{background:#0b3d91;color:#fff}
+button:disabled{background:#fff;border-color:#777;color:#444;cursor:default;text-decoration:none}
 button:hover{text-decoration:underline}
 button:focus-visible,input:focus-visible,summary:focus-visible{outline:3px solid #2f6fd6;outline-offset:2px}
 .row{display:flex;flex-wrap:wrap;gap:12px;margin-top:28px}
@@ -70,8 +71,12 @@ details h3{font-size:17px;margin:16px 0 4px}
  table.stack thead{display:none}table.stack td{display:block;border:0;padding:2px 0}table.stack tr{display:block;border-bottom:1px solid #ccc;padding:10px 0}}
 @page{size:A4;margin:16mm}
 @media print{ul.menu,.noprint{display:none!important}.ponly{display:block}body{margin:0;font-size:11.5pt}.page{margin:0;max-width:none}
- *{-webkit-print-color-adjust:exact;print-color-adjust:exact}table{font-size:11pt}.sheet{font-size:12pt}
- #sol{break-before:page;margin-top:0}h2,h3,summary{break-after:avoid}tr,.sol{break-inside:avoid}.scroll{overflow:visible}}
+ *{-webkit-print-color-adjust:exact;print-color-adjust:exact}table{font-size:11pt}
+ h1{font-size:17pt}.tagline{font-size:11.5pt;margin-bottom:10px}h2{font-size:14pt}.verdict{font-size:14pt}p{margin:6px 0}
+ .sheet{font-size:11pt;margin-bottom:10px}.sheet th,.sheet td{padding:1px 24px 1px 0}
+ .res{display:table!important}.res thead{display:table-header-group!important}.res tr{display:table-row!important}.res th,.res td{display:table-cell!important;padding:5px 14px 5px 0!important;border-bottom:1px solid #ccc!important}
+ .res th:nth-child(4),.res td:nth-child(4){display:none!important}
+ #sol{break-before:page;page-break-before:always;margin-top:0}h2,h3,summary{break-after:avoid}tr,.sol{break-inside:avoid}.scroll{overflow:visible}}
 </style>
 </head>
 <body>
@@ -309,7 +314,7 @@ const FORM_LINK="https://docs.google.com/forms/d/e/1FAIpQLSdfjp01qYKCDl0hOWLAIkC
 const KEY="qmqc-readiness-1",app=document.getElementById("app");
 let S={stage:"start",seed:0,step:0,ans:{},name:"",roll:""},Q=[];
 const fresh=(stage,seed)=>({stage,seed,step:0,ans:{},name:S.name||"",roll:S.roll||""});
-const whoForm=()=>`<div class="who noprint"><label>Name <span>(optional)</span><input type="text" id="nm" maxlength="80" autocomplete="name" value="${esc(S.name||"")}"></label><label>Roll number <span>(optional)</span><input type="text" id="rl" maxlength="30" autocomplete="off" autocapitalize="characters" spellcheck="false" value="${esc(S.roll||"")}"></label></div>`;
+const whoForm=()=>`<div class="who noprint"><label>Name <span>(needed to submit)</span><input type="text" id="nm" maxlength="80" autocomplete="name" value="${esc(S.name||"")}"></label><label>Roll number <span>(needed to submit)</span><input type="text" id="rl" maxlength="30" autocomplete="off" autocapitalize="characters" spellcheck="false" value="${esc(S.roll||"")}"></label></div>`;
 const bindWho=f=>{[["nm","name"],["rl","roll"]].forEach(([id,k])=>{const e=document.getElementById(id);if(e)e.oninput=()=>{S[k]=e.value.trim();save();if(f)f();};});};
 const when=t=>new Date(t).toLocaleString("en-GB",{day:"numeric",month:"long",year:"numeric",hour:"2-digit",minute:"2-digit",hour12:false,timeZone:"Asia/Kolkata"}).replace(" at ",", ")+" IST";
 const TITLE=document.title;
@@ -326,12 +331,12 @@ function start(){
  show(`<h1>Are you ready for ${COURSE}?</h1><p class="tagline">${COURSE_LINE}</p>
  <p>The course is open to students of all departments. You do not need any earlier course in quantum mechanics. You do need the mathematics and programming listed below. Take this test before you start, so that you know what to revise.</p>
  <p>There are ${n} questions in ${TOPICS.length} topics, with no time limit. Use pen and paper, not a calculator or an AI tool. If you do not know an answer, choose “Not sure” or leave it blank: a guess hides what you need to revise.</p>
- ${whoForm()}<p class="muted" style="margin:8px 0 0">These appear on your result sheet.</p>
+ ${whoForm()}<p class="muted" style="margin:8px 0 0">You can take the test without these, but you need both to submit your result.</p>
  <div class="row noprint"><button class="main" id="go">Start the test</button></div>
  <h2>What is tested</h2>
  <table class="stack"><thead><tr><th>Topic</th><th>What you should know</th><th>Where the course uses it</th></tr></thead><tbody>
  ${TOPICS.map(t=>`<tr><td>${t.name}</td><td>${t.checks}</td><td>${t.used}</td></tr>`).join("")}</tbody></table>
- <p class="muted">The first four topics are needed from the start. Your name, roll number and answers stay in this browser. ${FORM_LINK?"Nothing is sent unless you submit your result at the end.":"This page does not send them to anyone."} The numbers change each time, so you can take the test again after revising.</p>`);
+ <p class="muted">The first four topics are needed from the start. Your name, roll number and answers stay in this browser. ${FORM_LINK?"Nothing is sent unless you press “Submit my result” at the end, which sends it to Prof. Mishra.":"This page does not send them to anyone."} The numbers change each time, so you can take the test again after revising.</p>`);
  bindWho();on("go",begin);
 }
 function test(){
@@ -360,10 +365,23 @@ function check(i){const q=Q[i],a=S.ans[i];if(q.type==="mc"||!a)return true;
  if(h){h.className="hint"+(ok?"":" err");h.textContent=(ok?"":"This cannot be read. ")+hint(q);}return ok;}
 const fmt=q=>q.type==="mc"?tex(q.opts[q.ans]):q.type==="bits"?q.ans:String(+q.ans.toFixed(3)).replace("-","\u2212");
 const mine=(q,i)=>!answered(i)?"blank":S.ans[i]==="skip"?"Not sure":q.type==="mc"?tex(q.opts[S.ans[i]]):esc(S.ans[i]);
-function formUrl(total,verdict,T){
+function formData(total,verdict,T){
  const d=new Date(S.done).toLocaleString("sv-SE",{timeZone:"Asia/Kolkata"}).slice(0,16);
  const val={QNAME:S.name||"",QROLL:S.roll||"",QMARKS:total,QVERDICT:verdict,QTIME:d,QTEST:S.seed};T.forEach((x,k)=>val["QTOPIC"+(k+1)]=x.c);
- const u=new URL(FORM_LINK);[...u.searchParams].forEach(([k,x])=>{if(x in val)u.searchParams.set(k,val[x]);});return u.href;}
+ const b=new URLSearchParams();new URL(FORM_LINK).searchParams.forEach((x,k)=>{if(x in val)b.set(k,val[x]);});return b;}
+function sendResult(body){
+ const e=document.getElementById("up"),m=document.getElementById("sent");
+ if(S.sent||e.disabled)return;
+ const miss=[["nm","name"],["rl","roll"]].filter(x=>!S[x[1]]);
+ if(miss.length){m.className="noprint hint err";m.textContent=`Enter your ${miss.map(x=>x[1]==="roll"?"roll number":"name").join(" and ")} above, then press Submit again.`;document.getElementById(miss[0][0]).focus();return;}
+ e.disabled=true;m.className="noprint hint";m.textContent="Sending…";
+ // Google does not let another site read its reply, so only a network failure can be detected here.
+ fetch(FORM_LINK.split("?")[0].replace(/viewform$/,"formResponse"),{method:"POST",mode:"no-cors",body:body()})
+  .then(()=>{S.sent=Date.now();save();sentState();})
+  .catch(()=>{e.disabled=false;m.className="noprint hint err";m.textContent="The result could not be sent. Check your internet connection and press Submit again.";});}
+function sentState(){const e=document.getElementById("up"),m=document.getElementById("sent");if(!e||!S.sent)return;
+ e.disabled=true;e.textContent="Result submitted";m.className="noprint hint ok-t";m.textContent=`Sent to Prof. Mishra on ${when(S.sent)}. Save the PDF to keep a copy for yourself.`;
+ app.querySelectorAll(".who input").forEach(x=>x.disabled=true);}
 function result(){
  const ok=Q.map((q,i)=>isRight(q,S.ans[i])),total=ok.filter(Boolean).length;
  const T=TOPICS.map((t,k)=>{const ix=Q.map((q,i)=>i).filter(i=>Q[i].topic===k),c=ix.filter(i=>ok[i]).length;return{t,ix,c,st:c===ix.length?"Ready":c/ix.length>=NEARLY?"Nearly":"Revise"};});
@@ -377,17 +395,18 @@ function result(){
  const blank=!S.name||!S.roll;
  show(`<div class="ponly"><h1>Readiness test: ${COURSE}</h1><p class="tagline">${COURSE_LINE}</p></div><h2 style="margin-top:0">Result</h2>
  <table class="sheet"><tbody><tr><th>Name</th><td id="pn"></td></tr><tr><th>Roll number</th><td id="pr"></td></tr><tr><th>Marks</th><td>${total} out of ${Q.length}</td></tr><tr><th>Completed</th><td>${when(S.done)}</td></tr><tr><th>Test number</th><td>${S.seed}</td></tr></tbody></table>
- ${blank?whoForm()+'<p class="muted noprint">Fill these in now if you want them on your result.</p>':""}
+ ${blank?whoForm()+'<p class="muted noprint">Fill in both to submit your result. They also appear on the PDF.</p>':""}
  <p class="verdict">${v}</p><p>${d}</p>
- <table class="stack"><thead><tr><th>Topic</th><th>Marks</th><th>Status</th><th>Where the course uses it</th></tr></thead><tbody>
+ <table class="stack res"><thead><tr><th>Topic</th><th>Marks</th><th>Status</th><th>Where the course uses it</th></tr></thead><tbody>
  ${T.map(x=>`<tr><td>${x.t.name}</td><td class="marks"><span aria-hidden="true">${x.ix.map(i=>`<i class="${ok[i]?"ok":""}"></i>`).join("")}</span> ${x.c}/${x.ix.length}</td><td class="st-${x.st}">${x.st}</td><td>${x.t.used}</td></tr>`).join("")}</tbody></table>
  <div class="row noprint">${FORM_LINK?`<button class="main" id="up">Submit my result</button>`:""}<button ${FORM_LINK?"":'class="main"'} id="print">Save result as PDF</button><button id="again">Take a new test</button></div>
- <p class="muted noprint">${FORM_LINK?"“Submit my result” opens a Google Form with your result filled in. Press Submit on that form to send it. ":""}To save a PDF, choose “Save as PDF” as the printer in the print window.</p>
+ <p class="hint noprint" id="sent" role="status"></p>
+ <p class="muted noprint">${FORM_LINK?"“Submit my result” sends your name, roll number, marks and test time to Prof. Mishra. You can submit this result only once. ":""}“Save result as PDF” gives you a copy to keep: choose “Save as PDF” as the printer in the print window.</p>
  <h2 id="sol">Refresher notes and solutions</h2>
  ${T.map(x=>`<details ${x.st==="Revise"?"open":""}><summary>${x.t.name} (${x.c}/${x.ix.length})</summary><h3>Key facts</h3><ul>${x.t.notes.map(n=>`<li>${tex(n)}</li>`).join("")}</ul>
  ${x.ix.map(i=>`<h3>Question ${i+1}: <span class="${ok[i]?"ok-t":"no-t"}">${ok[i]?"correct":"not correct"}</span></h3><div class="sol scroll">${tex(Q[i].q)}<p>Your answer: ${mine(Q[i],i)}</p>${ok[i]?"":`<p>Correct answer: ${fmt(Q[i])}</p>`}<p>${tex(Q[i].sol)}</p></div>`).join("")}</details>`).join("")}`,true);
  const fill=()=>{document.getElementById("pn").textContent=S.name||"Not given";document.getElementById("pr").textContent=S.roll||"Not given";document.title=["Readiness",S.roll,S.name].filter(Boolean).join("_").replace(/[^\p{L}\p{N}_-]+/gu,"_");};
- fill();bindWho(fill);on("up",()=>window.open(formUrl(total,v,T),"_blank","noopener"));
+ fill();bindWho(fill);on("up",()=>sendResult(()=>formData(total,v,T)));sentState();
  on("again",()=>{S=fresh("start",0);save();document.title=TITLE;start();});
  on("print",()=>window.print());
 }
