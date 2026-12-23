@@ -2,6 +2,8 @@
 <html lang="en">
 <head>
 <meta charset="UTF-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'self' 'unsafe-inline'; font-src data:; img-src 'self' data:; connect-src https://docs.google.com; base-uri 'none'; form-action 'none'; object-src 'none'">
+<meta name="referrer" content="no-referrer">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Readiness test | Quantum Mechanics and Quantum Computing | QSM Lab</title>
 <meta name="description" content="Self-check of the mathematics and programming background needed for the course Quantum Mechanics and Quantum Computing, IIT Kharagpur.">
@@ -315,8 +317,10 @@ const KEY="qmqc-readiness-1",app=document.getElementById("app");
 let S={stage:"start",seed:0,step:0,ans:{},name:"",roll:""},Q=[];
 const fresh=(stage,seed)=>({stage,seed,step:0,ans:{},name:S.name||"",roll:S.roll||""});
 const whoForm=()=>`<div class="who noprint"><label>Name <span>(needed to submit)</span><input type="text" id="nm" maxlength="80" autocomplete="name" value="${esc(S.name||"")}"></label><label>Roll number <span>(needed to submit)</span><input type="text" id="rl" maxlength="30" autocomplete="off" autocapitalize="characters" spellcheck="false" value="${esc(S.roll||"")}"></label></div>`;
-const bindWho=f=>{[["nm","name"],["rl","roll"]].forEach(([id,k])=>{const e=document.getElementById(id);if(e)e.oninput=()=>{S[k]=e.value.trim();save();if(f)f();};});};
+const bindWho=f=>{[["nm","name"],["rl","roll"]].forEach(([id,k])=>{const e=document.getElementById(id);if(e)e.oninput=()=>{S[k]=clean(e.value);save();if(f)f();};});};
 const when=t=>new Date(t).toLocaleString("en-GB",{day:"numeric",month:"long",year:"numeric",hour:"2-digit",minute:"2-digit",hour12:false,timeZone:"Asia/Kolkata"}).replace(" at ",", ")+" IST";
+// Drop control characters and leading = + - @ so a name can never act as a spreadsheet formula.
+const clean=x=>String(x).replace(/[\u0000-\u001f\u007f]/g," ").replace(/^[\s=+\-@]+/,"").trim().slice(0,80);
 const TITLE=document.title;
 const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(S));}catch(e){}};
 const tex=s=>s.replace(/\$([^$]+)\$/g,(m,x)=>katex.renderToString(x,{throwOnError:false}));
@@ -413,7 +417,7 @@ function result(){
 let wasOpen=null;
 addEventListener("beforeprint",()=>{wasOpen=[...document.querySelectorAll("details")].map(d=>{const o=d.open;d.open=true;return[d,o];});});
 addEventListener("afterprint",()=>{(wasOpen||[]).forEach(([d,o])=>d.open=o);});
-try{const p=JSON.parse(localStorage.getItem(KEY));if(p)S={...S,name:p.name||"",roll:p.roll||""};if(p&&p.stage&&p.stage!=="start"&&p.step<TOPICS.length&&p.ans){S=p;Q=buildTest(S.seed);}}catch(e){}
+try{const p=JSON.parse(localStorage.getItem(KEY));if(p)S={...S,name:clean(p.name||""),roll:clean(p.roll||"")};if(p&&p.stage&&p.stage!=="start"&&p.step<TOPICS.length&&p.ans){S={...p,seed:Number(p.seed)>>>0,step:Math.max(0,Number(p.step)|0),name:S.name,roll:S.roll};Q=buildTest(S.seed);}}catch(e){}
 S.stage==="test"?test():S.stage==="result"?result():start();
 </script>
 </body>
