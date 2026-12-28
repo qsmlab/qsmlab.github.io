@@ -1,0 +1,39 @@
+{
+  "_comments": [
+    "HOW TO EDIT THIS FILE. The page ignores these comment lines.",
+    "1. Write every date as year-month-day with two digits for month and day, inside the quotes. Example: 2027-03-05",
+    "2. closeAll is the closing date for all topics. A topic stays open until the end of this day, Indian time.",
+    "3. from is the opening date of a topic. If it is empty, the topic is open now.",
+    "4. to is a separate closing date for one topic. If it is empty, closeAll is used.",
+    "5. hidden: true removes a topic from the page. false shows it.",
+    "6. showUpcoming: true shows students the opening dates of future topics. false hides those topics until they open.",
+    "7. Change only the dates and the words true or false. Keep all quotes, commas and brackets. Do not change the short names such as state-functions."
+  ],
+
+  "closeAll": "2027-03-05",
+  "showUpcoming": true,
+
+  "topics": {
+    "_section_1": "Gases and state functions",
+    "state-functions"     : {"from": "", "to": "", "hidden": false, "_topic": "1.1 State functions and exact differentials"},
+    "ideal-real-gases"    : {"from": "", "to": "", "hidden": false, "_topic": "1.2 Ideal and real gases"},
+    "joule-thomson"       : {"from": "", "to": "", "hidden": false, "_topic": "1.3 Joule–Thomson expansion"},
+
+    "_section_2": "Heat, work and the first law",
+    "work-signs"          : {"from": "", "to": "", "hidden": false, "_topic": "2.1 Work and the sign convention"},
+    "liquids-gases"       : {"from": "", "to": "", "hidden": false, "_topic": "2.2 Liquids compared with gases"},
+    "heat-capacity"       : {"from": "", "to": "", "hidden": false, "_topic": "2.3 Heat capacity, ΔU and ΔH"},
+    "adiabatic"           : {"from": "", "to": "", "hidden": false, "_topic": "2.4 Adiabatic processes"},
+    "paths-cycles"        : {"from": "", "to": "", "hidden": false, "_topic": "2.5 Paths and cycles of an ideal gas"},
+
+    "_section_3": "Entropy",
+    "entropy-total"       : {"from": "", "to": "", "hidden": false, "_topic": "3.1 System, surroundings and total"},
+    "entropy-ideal-gas"   : {"from": "", "to": "", "hidden": false, "_topic": "3.2 Entropy change of an ideal gas"},
+    "heating-melting"     : {"from": "", "to": "", "hidden": false, "_topic": "3.3 Heating, melting and heat transfer"},
+
+    "_section_4": "Using the second law",
+    "engines"             : {"from": "", "to": "", "hidden": false, "_topic": "4.1 Heat engines and efficiency"},
+    "gibbs"               : {"from": "", "to": "", "hidden": false, "_topic": "4.2 Gibbs energy and spontaneity"},
+    "maxwell"             : {"from": "", "to": "", "hidden": false, "_topic": "4.3 Maxwell relations"}
+  }
+}
