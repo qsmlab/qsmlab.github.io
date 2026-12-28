@@ -32,8 +32,8 @@
     "heating-melting"     : {"from": "2026-01-04", "to": "", "hidden": false, "_topic": "3.3 Heating, melting and heat transfer"},
 
     "_section_4": "Using the second law",
-    "engines"             : {"from": "2026-01-04", "to": "", "hidden": false, "_topic": "4.1 Heat engines and efficiency"},
-    "gibbs"               : {"from": "2026-01-04", "to": "", "hidden": false, "_topic": "4.2 Gibbs energy and spontaneity"},
-    "maxwell"             : {"from": "2026-01-04", "to": "", "hidden": false, "_topic": "4.3 Maxwell relations"}
+    "engines"             : {"from": "2027-01-04", "to": "", "hidden": false, "_topic": "4.1 Heat engines and efficiency"},
+    "gibbs"               : {"from": "2027-01-04", "to": "", "hidden": false, "_topic": "4.2 Gibbs energy and spontaneity"},
+    "maxwell"             : {"from": "2027-01-04", "to": "", "hidden": false, "_topic": "4.3 Maxwell relations"}
   }
 }
