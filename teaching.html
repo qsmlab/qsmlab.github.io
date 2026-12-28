@@ -33,6 +33,9 @@
   .now-card { border: 1px solid #c9d3e3; border-left: 5px solid #0b3d91; border-radius: 4px; padding: 12px 14px; background: #f7f9fc; }
   .now-card .code { display: block; font-size: 13px; font-weight: bold; color: #0b3d91; letter-spacing: 0.04em; }
   .now-card .nt { font-size: 16px; font-weight: bold; }
+  .now-card .go { display: block; margin-top: 6px; font-size: 14px; font-weight: bold; color: #0b3d91; text-decoration: none; }
+  .now-card .go:hover, a.clink:hover { text-decoration: underline; }
+  a.clink { color: #0b3d91; text-decoration: none; }
 
   /* card grids */
   .grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 14px; }
@@ -250,7 +253,7 @@
      - Two codes for one offering can be written as "CY61010/CY60032".
      ===================================================================== */
   const COURSES = [
-    ["Spring 2027", "CY11003", "<a href="CY11003_Self_Test.html" title="">Chemistry</a>"],
+    ["Spring 2027", "CY11003", "Chemistry"],
     ["Spring 2027", "CD61001", "Quantum Mechanics and Quantum Computing"],
     
     ["Autumn 2026", "CY61217", "Advanced Quantum Chemistry"],
@@ -358,10 +361,17 @@
     "Chemical Bonding and Reactivity": "cbr_cos.pdf"
   };
 
+  // Course web pages (optional): course name -> page. The name is shown as a link
+  // in "This semester" and in the course table. Use the course name exactly as in COURSE LIST.
+  const COURSE_PAGES = {
+    "Chemistry": "CY11003_Self_Test.html"
+  };
+
   /* ---------- Everything below is generated automatically ---------- */
   const semKey = s => { const [t, y] = s.split(' '); return +y * 2 + (t === 'Autumn' ? 1 : 0); };
   const shortSem = s => { const [t, y] = s.split(' '); return (t === 'Autumn' ? 'Aut ' : 'Spr ') + y.slice(2); };
   const esc = x => String(x).replace(/&/g, '&amp;').replace(/</g, '&lt;');
+  const courseName = n => COURSE_PAGES[n] ? `<a class="clink" href="${COURSE_PAGES[n]}">${esc(n)}</a>` : esc(n);
 
   const semesters = [...new Set(COURSES.map(c => c[0]))].sort((a, b) => semKey(b) - semKey(a));
   const current = semesters[0];
@@ -380,14 +390,15 @@
   // This semester
   document.getElementById('currentTitle').textContent = 'This semester: ' + current;
   document.getElementById('currentGrid').innerHTML = COURSES.filter(c => c[0] === current)
-    .map(([, code, name]) => `<div class="now-card"><span class="code">${esc(code)}</span><span class="nt">${esc(name)}</span></div>`).join('');
+    .map(([, code, name]) => `<div class="now-card"><span class="code">${esc(code)}</span><span class="nt">${courseName(name)}</span>` +
+         (COURSE_PAGES[name] ? `<a class="go" href="${COURSE_PAGES[name]}">Course page &rarr;</a>` : '') + `</div>`).join('');
 
   // Course table
   document.getElementById('courseTable').innerHTML = courseNames.map(name => {
     const d = byCourse[name];
     const syl = SYLLABUS[name] ? ` <a class="syl" href="${SYLLABUS[name]}">syllabus</a>` : '';
     const chips = d.sems.map(s => `<span class="chip${s === current ? ' now' : ''}" title="${s}">${shortSem(s)}</span>`).join('');
-    return `<tr><td><span class="cname">${esc(name)}</span>${syl}<br><span class="codes">${d.codes.join(' / ')}</span></td>` +
+    return `<tr><td><span class="cname">${courseName(name)}</span>${syl}<br><span class="codes">${d.codes.join(' / ')}</span></td>` +
            `<td class="cnt">${d.sems.length}</td><td class="chips">${chips}</td></tr>`;
   }).join('');
 
