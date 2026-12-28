@@ -139,7 +139,7 @@ header{padding:44px 0 26px;border-bottom:1.5px solid var(--ink)}
 .pick .sec{font-weight:700;font-size:20px;border-top:1px solid var(--line);padding-top:12px;margin-top:8px}.pick .sub{padding-left:31px}
 .pick .n{margin-left:auto;color:var(--soft);white-space:nowrap}
 @media(max-width:700px){.top{grid-template-columns:minmax(0,1fr)}.top figure{max-width:270px}.fields{grid-template-columns:minmax(0,1fr)}}
-.pick .off{color:var(--soft);cursor:default}.pick .n.last{width:9.5em;text-align:right}.pick .st{color:var(--red);display:block;font-size:16px}.pick .off .st{color:inherit}.rd{display:flex;gap:9px;align-items:center;min-height:44px}.rd input{margin:0}
+.pick .n.last{width:9.5em;text-align:right}.rd{display:flex;gap:9px;align-items:center;min-height:44px}.rd input{margin:0}
 /* test */
 #bar{position:sticky;top:3.2rem;z-index:5;background:var(--bg);border-bottom:1.5px solid var(--ink)}
 #bar .inner{display:flex;align-items:center;gap:16px;min-height:60px}
@@ -194,7 +194,8 @@ figure{margin:8px 0 8px 42px;max-width:320px}.top figure{margin:0}svg{display:bl
 <div class="row"><button class="btn main" id="go">Start the test</button><button class="btn" type="button" id="resume" hidden>Continue the unfinished test</button></div>
 <p class="msg" id="m1" role="alert"></p>
 </form>
-<p class="soft" style="margin:20px 0 60px">Your answers stay in this browser. Nothing is sent to anyone.</p>
+<p class="soft" style="margin:20px 0 12px">Your answers stay in this browser. Nothing is sent to anyone.</p>
+<div class="row" style="margin-bottom:60px"><button class="btn" data-clear>Refresh: forget my past tests</button></div>
 </main></div>
 <div id="test" hidden>
 <div id="bar"><div class="inner"><b>CY11003 self-test</b><span class="t" id="count" aria-live="polite"></span></div><div id="prog"></div></div>
@@ -202,7 +203,7 @@ figure{margin:8px 0 8px 42px;max-width:320px}.top figure{margin:0}svg{display:bl
 </div>
 <div id="result" hidden><main>
 <div style="padding-top:44px"><h1 id="who"></h1><p class="soft" id="meta"></p><p class="score" id="score"></p><p id="line"></p></div>
-<div class="row"><button class="btn main" id="pdf">Save the PDF report</button><button class="btn" id="again">Take a new test</button></div>
+<div class="row"><button class="btn main" id="pdf">Save the PDF report</button><button class="btn" id="again">Take a new test</button><button class="btn" data-clear>Refresh: forget my past tests</button></div>
 <p class="msg" id="m2" role="status"></p>
 <div class="bars" id="bars"></div><div id="revise"></div>
 <section><h2>Your answers and explanations</h2></section><div id="review"></div><div class="end"></div>
@@ -937,8 +938,8 @@ const day = (d, end) => Date.parse(`${d}T${end ? "23:59:59" : "00:00:00"}+05:30`
 function state(u) { // -> [state, text]
   if (bad) return ["hidden"]; const x = sched?.topics?.[u.id]; if (!sched || !x) return sched ? ["hidden"] : ["open", ""];
   if (x.hidden) return ["hidden"]; const to = x.to || sched.closeAll;
-  if (x.from && now < day(x.from)) return sched.showUpcoming === false ? ["hidden"] : ["soon", "Opens on " + nice(x.from)];
-  if (to && now > day(to, 1)) return ["closed", "Closed on " + nice(to)];
+  if (x.from && now < day(x.from)) return ["soon"];
+  if (to && now > day(to, 1)) return ["closed"];
   return ["open", ""];
 }
 async function loadSchedule() {
@@ -952,18 +953,18 @@ async function loadSchedule() {
 }
 let past = {}; try { past = JSON.parse(localStorage.getItem(KEY + "-scores")) || {}; } catch {}
 function list() {
-  $("pick").innerHTML = BANK.map((s, a) => { const v = s.subs.map((u, b) => [u, b, ...state(u)]).filter(x => x[2] !== "hidden"); if (!v.length) return ""; const any = v.some(x => x[2] === "open");
-    return `<label class="sec${any ? "" : " off"}">${any ? `<input type="checkbox" id="s${a}" data-a="${a}" checked>` : ""}<span>${a + 1}. ${H(s.t)}</span></label>` + v.map(([u, b, w, txt]) => {
-      const p = past[u.id], body = `<span>${H(u.t)}${txt ? `<span class="st">${txt}</span>` : ""}</span><span class="n last">${p ? `Last score ${p[0]} / ${p[1]}` : w === "open" ? u.q.length + " questions" : ""}</span>`;
-      return w === "open" ? `<label class="sub"><input type="checkbox" id="s${a}-${b}" data-k="${a}.${b}" checked>${body}</label>` : `<label class="sub off">${body}</label>`; }).join(""); }).join("");
-  const n = picked().length, next = BANK.flatMap(s => s.subs).filter(u => state(u)[0] === "soon").map(u => sched.topics[u.id].from).sort()[0];
+  $("pick").innerHTML = BANK.map((s, a) => { const v = s.subs.map((u, b) => [u, b, ...state(u)]).filter(x => x[2] === "open"); if (!v.length) return "";
+    return `<label class="sec"><input type="checkbox" id="s${a}" data-a="${a}"><span>${a + 1}. ${H(s.t)}</span></label>` + v.map(([u, b]) => {
+      const p = past[u.id], body = `<span>${H(u.t)}</span><span class="n last">${p ? `Last score ${p[0]} / ${p[1]}` : u.q.length + " questions"}</span>`;
+      return `<label class="sub"><input type="checkbox" id="s${a}-${b}" data-k="${a}.${b}">${body}</label>`; }).join(""); }).join("");
+  const n = $("pick").querySelectorAll("[data-k]").length, next = BANK.flatMap(s => s.subs).filter(u => state(u)[0] === "soon").map(u => sched.topics[u.id].from).sort()[0];
   $("info").textContent = bad ? "The topic schedule could not be read. Reload the page. If this message stays, inform your instructor." : n ? "" : "No topic is open now." + (next ? ` The next topic opens on ${nice(next)}.` : "");
   $("howmany").hidden = $("go").hidden = !n; sync();
 }
 const box = (a, b) => $(`s${a}-${b}`), per = () => +document.querySelector("[name=per]:checked").value;
 const picked = () => [...$("pick").querySelectorAll("[data-k]:checked")].map(e => e.dataset.k);
 function sync() {
-  BANK.forEach((s, a) => { const c = s.subs.map((_, b) => box(a, b)).filter(Boolean).map(e => e.checked), all = c.every(Boolean), h = $("s" + a); if (h) { h.checked = all; h.indeterminate = !all && c.some(Boolean); } });
+  BANK.forEach((s, a) => { const c = s.subs.map((_, b) => box(a, b)).filter(Boolean).map(e => e.checked), all = c.every(Boolean), h = $("s" + a); if (h) { h.checked = all && c.length > 0; h.indeterminate = !all && c.some(Boolean); } });
   const n = picked().reduce((t, k) => t + Math.min(per() || 99, sub(k).q.length), 0);
   $("go").textContent = n ? `Start the test (${n} questions)` : "Start the test";
 }
@@ -1028,6 +1029,18 @@ function result() {
 }
 const note = (o, y) => o === 0 ? (y === 0 ? "your answer, correct" : "correct answer") : o === y ? "your answer" : "";
 $("again").onclick = () => { $("name").value = st.name; $("roll").value = st.roll; $("resume").hidden = true; list(); show("start"); };
+
+/* ---- refresh: forget everything saved in this browser; needs a second click ---- */
+document.querySelectorAll("[data-clear]").forEach(e => {
+  const label = e.textContent; let armed = 0;
+  const calm = () => { armed = 0; e.textContent = label; };
+  e.addEventListener("blur", calm);
+  e.onclick = () => {
+    if (!armed) { armed = 1; e.textContent = "Click again to erase your name, answers and scores"; return; }
+    calm(); try { for (const k of Object.keys(localStorage)) if (k.startsWith("cy11003-selftest")) localStorage.removeItem(k); } catch {}
+    st = null; past = {}; $("form").reset(); $("resume").hidden = true; $("m1").textContent = "Your past tests are erased."; list(); show("start"); $("m1").scrollIntoView({block: "center", behavior: "instant"});
+  };
+});
 
 /* ---- PDF ---- */
 function makePDF() {
