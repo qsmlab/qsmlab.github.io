@@ -69,6 +69,11 @@ details h3{font-size:17px;margin:16px 0 4px}
 .sheet th,.sheet td{border:0;padding:3px 24px 3px 0;text-align:left;font-weight:normal;color:#111;overflow-wrap:anywhere}
 .sheet th{color:#444;white-space:nowrap}.sheet td:first-of-type{font-weight:bold}
 .ponly{display:none}
+.how{margin:6px 0 0;padding-left:22px}.how li{margin:4px 0}
+.forget{margin-top:36px;padding-top:12px;border-top:1px solid #ccc;font-size:15px;color:#444}
+.forget button{font-size:15px;padding:6px 14px;border-color:#a11616;color:#a11616}
+.forget button.sure{background:#a11616;color:#fff}
+.saved{font-size:15px;color:#444;margin:0 0 4px}
 @media(max-width:600px){body{margin:10px}.opts{grid-template-columns:1fr}.q{grid-template-columns:28px 1fr}
  table.stack thead{display:none}table.stack td{display:block;border:0;padding:2px 0}table.stack tr{display:block;border-bottom:1px solid #ccc;padding:10px 0}}
 @page{size:A4;margin:16mm}
@@ -334,30 +339,51 @@ const show=(h,focus)=>{app.innerHTML=h;window.scrollTo(0,0);if(focus){const e=ap
 const answered=i=>{const a=S.ans[i];return a!==undefined&&a!=="";};
 const on=(id,f)=>{const e=document.getElementById(id);if(e)e.onclick=f;};
 
+// "Forget my data": removes everything this page has stored in this browser.
+const forgetBox=()=>`<div class="forget noprint"><p style="margin:0 0 8px">Your name, roll number, answers and last result are kept only in this browser, so that you can stop and continue later. On a shared or lab computer, remove them when you finish.</p><button id="forget">Forget my data on this computer</button> <span id="fmsg" role="status"></span></div>`;
+function bindForget(){const b=document.getElementById("forget");if(!b)return;let armed=false;
+ b.onclick=()=>{if(!armed){armed=true;b.classList.add("sure");b.textContent="Click again to delete";document.getElementById("fmsg").textContent=" This cannot be undone.";setTimeout(()=>{if(armed){armed=false;b.classList.remove("sure");b.textContent="Forget my data on this computer";document.getElementById("fmsg").textContent="";}},6000);return;}
+  try{localStorage.removeItem(KEY);}catch(e){}
+  S={stage:"start",seed:0,step:0,ans:{},name:"",roll:""};Q=[];document.title=TITLE;start();
+  const m=document.getElementById("fmsg");if(m)m.textContent=" Done. Nothing from this test is stored on this computer now.";};}
+
 function begin(){S=fresh("test",Math.floor(Math.random()*4294967296));Q=buildTest(S.seed);save();test();}
 function start(){
  const n=TOPICS.reduce((s,t)=>s+t.slots.length,0);
  show(`<h1>Are you ready for ${COURSE}?</h1><p class="tagline">${COURSE_LINE}</p>
  <p>The course is open to students of all departments. You do not need any earlier course in quantum mechanics. You do need the mathematics and programming listed below. Take this test before you start, so that you know what to revise.</p>
- <p>There are ${n} questions in ${TOPICS.length} topics, with no time limit. Use pen and paper, not a calculator or an AI tool. If you do not know an answer, choose “Not sure” or leave it blank: a guess hides what you need to revise.</p>
+ <h2>Why take this test</h2>
+ <p>The course moves quickly from linear algebra and probability to qubits and quantum circuits. Students who are weak in these basics usually fall behind in the first weeks. This test shows, topic by topic, whether your background is enough, and tells you exactly what to revise before the course starts. It is for your own use: it is not graded and nobody else sees your result.</p>
+ <h2>How it works</h2>
+ <ol class="how">
+ <li>Enter your name and roll number if you want them on your result sheet (optional).</li>
+ <li>Answer ${n} questions in ${TOPICS.length} topics, one topic per page. There is no time limit. Use pen and paper, not a calculator or an AI tool.</li>
+ <li>If you do not know an answer, choose “Not sure” or leave it blank. A guess hides what you need to revise.</li>
+ <li>At the end you get your marks, a verdict, and each topic marked <b>Ready</b>, <b>Nearly</b> or <b>Revise</b>.</li>
+ <li>Below the result are short refresher notes and the full solution of every question.</li>
+ <li>Save the result as a PDF if you want a copy. Then revise and take a new test: the numbers change every time.</li>
+ </ol>
+ <p class="muted">You can stop at any point and come back later in the same browser: your answers are kept.</p>
  ${whoForm()}<p class="muted" style="margin:8px 0 0">These appear on your result sheet.</p>
  <div class="row noprint"><button class="main" id="go">Start the test</button></div>
  <h2>What is tested</h2>
  <table class="stack"><thead><tr><th>Topic</th><th>What you should know</th><th>Where the course uses it</th></tr></thead><tbody>
  ${TOPICS.map(t=>`<tr><td>${t.name}</td><td>${t.checks}</td><td>${t.used}</td></tr>`).join("")}</tbody></table>
- <p class="muted">The first four topics are needed from the start. Your name, roll number and answers stay in this browser. This page does not send them to anyone. The numbers change each time, so you can take the test again after revising.</p>`);
- bindWho();on("go",begin);
+ <p class="muted">The first four topics are needed from the start. Your name, roll number and answers stay in this browser. This page does not send them to anyone.</p>
+ ${forgetBox()}`);
+ bindWho();on("go",begin);bindForget();
 }
 function test(){
  const t=TOPICS[S.step],last=S.step===TOPICS.length-1;
  const items=Q.map((q,i)=>[q,i]).filter(x=>x[0].topic===S.step);
  show(`<ol class="steps" aria-hidden="true">${TOPICS.map((_,i)=>`<li class="${i<S.step?"done":i===S.step?"now":""}"></li>`).join("")}</ol>
- <p class="muted" style="margin:0">Topic ${S.step+1} of ${TOPICS.length}</p><h2 style="margin-top:6px">${t.name}</h2>
+ <p class="muted" style="margin:0">Topic ${S.step+1} of ${TOPICS.length}. Your answers are saved as you type, so you can close the page and continue later.</p><h2 style="margin-top:6px">${t.name}</h2>
  ${items.map(([q,i])=>`<div class="q"><span class="n">${i+1}</span>${q.type==="mc"?
   `<fieldset><legend>${tex(q.q)}</legend><div class="opts">${q.opts.map((o,k)=>`<label><input type="radio" name="q${i}" value="${k}" ${S.ans[i]===k?"checked":""}><span>${tex(o)}</span></label>`).join("")}<label class="skip"><input type="radio" name="q${i}" value="skip" ${S.ans[i]==="skip"?"checked":""}><span>Not sure</span></label></div></fieldset>`:
   `<div><div class="stem" id="s${i}">${tex(q.q)}</div><input type="text" id="a${i}" data-i="${i}" aria-labelledby="s${i}" aria-describedby="h${i}" autocomplete="off" autocapitalize="off" spellcheck="false" value="${esc(S.ans[i]||"")}"><span class="hint" id="h${i}">${hint(q)}</span></div>`}</div>`).join("")}
  <p class="muted" id="left" role="status"></p>
- <div class="row">${S.step?'<button id="back">Back</button>':""}<button class="main" id="next">${last?"Show my result":"Next topic"}</button></div>`,true);
+ <div class="row">${S.step?'<button id="back">Back</button>':""}<button class="main" id="next">${last?"Show my result":"Next topic"}</button></div>${forgetBox()}`,true);
+ bindForget();
  app.querySelectorAll("input[type=radio]").forEach(e=>e.onchange=()=>{S.ans[+e.name.slice(1)]=e.value==="skip"?"skip":+e.value;save();});
  app.querySelectorAll("input[type=text]").forEach(e=>{const i=+e.dataset.i;
   e.oninput=()=>{S.ans[i]=e.value.trim();save();const h=document.getElementById("h"+i);h.className="hint";h.textContent=hint(Q[i]);};
@@ -390,6 +416,7 @@ function result(){
  <table class="sheet"><tbody><tr><th>Name</th><td id="pn"></td></tr><tr><th>Roll number</th><td id="pr"></td></tr><tr><th>Marks</th><td>${total} out of ${Q.length}</td></tr><tr><th>Completed</th><td>${when(S.done)}</td></tr><tr><th>Test number</th><td>${S.seed}</td></tr></tbody></table>
  ${blank?whoForm()+'<p class="muted noprint">Fill these in before saving the PDF if you want them on it.</p>':""}
  <p class="verdict">${v}</p><p>${d}</p>
+ <p class="muted noprint"><b>How to read this:</b> Ready = all questions of the topic correct; Nearly = at least 60% correct, a quick revision is enough; Revise = study this topic before the course reaches it. The solutions below explain every question.</p>
  <table class="stack res"><thead><tr><th>Topic</th><th>Marks</th><th>Status</th><th>Where the course uses it</th></tr></thead><tbody>
  ${T.map(x=>`<tr><td>${x.t.name}</td><td class="marks"><span aria-hidden="true">${x.ix.map(i=>`<i class="${ok[i]?"ok":""}"></i>`).join("")}</span> ${x.c}/${x.ix.length}</td><td class="st-${x.st}">${x.st}</td><td>${x.t.used}</td></tr>`).join("")}</tbody></table>
  ${about}
@@ -397,11 +424,12 @@ function result(){
  <p class="muted noprint">The PDF is your own copy. In the print window, choose “Save as PDF” as the printer.</p>
  <h2 id="sol">Refresher notes and solutions</h2>
  ${T.map(x=>`<details ${x.st==="Revise"?"open":""}><summary>${x.t.name} (${x.c}/${x.ix.length})</summary><h3>Key facts</h3><ul>${x.t.notes.map(n=>`<li>${tex(n)}</li>`).join("")}</ul>
- ${x.ix.map(i=>`<h3>Question ${i+1}: <span class="${ok[i]?"ok-t":"no-t"}">${ok[i]?"correct":"not correct"}</span></h3><div class="sol scroll">${tex(Q[i].q)}<p>Your answer: ${mine(Q[i],i)}</p>${ok[i]?"":`<p>Correct answer: ${fmt(Q[i])}</p>`}<p>${tex(Q[i].sol)}</p></div>`).join("")}</details>`).join("")}`,true);
+ ${x.ix.map(i=>`<h3>Question ${i+1}: <span class="${ok[i]?"ok-t":"no-t"}">${ok[i]?"correct":"not correct"}</span></h3><div class="sol scroll">${tex(Q[i].q)}<p>Your answer: ${mine(Q[i],i)}</p>${ok[i]?"":`<p>Correct answer: ${fmt(Q[i])}</p>`}<p>${tex(Q[i].sol)}</p></div>`).join("")}</details>`).join("")}
+ ${forgetBox()}`,true);
  const fill=()=>{document.getElementById("pn").textContent=S.name||"Not given";document.getElementById("pr").textContent=S.roll||"Not given";document.title=["Readiness",S.roll,S.name].filter(Boolean).join("_").replace(/[^\p{L}\p{N}_-]+/gu,"_");};
  fill();bindWho(fill);
  on("again",()=>{S=fresh("start",0);save();document.title=TITLE;start();});
- on("print",()=>window.print());
+ on("print",()=>window.print());bindForget();
 }
 let wasOpen=null;
 addEventListener("beforeprint",()=>{wasOpen=[...document.querySelectorAll("details")].map(d=>{const o=d.open;d.open=true;return[d,o];});});
